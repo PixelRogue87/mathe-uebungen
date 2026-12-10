@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Mathe-Trainer: Brüche & Grundrechnungsarten (v5.3)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --bg: #f4f7f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 700px;
+        }
+
+        /* Statusleiste */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .stats {
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-left: 2rem; /* Vergrößerter Abstand */
+        }
+
+        .progress-container {
+            flex-grow: 1;
+            margin: 0 1.5rem;
+            background: #e5e7eb;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: var(--primary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Aufgaben-Layout */
+        .task-container {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .task-text {
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+            line-height: 2.2;
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 0.5rem;
+            border: 1px solid #e5e7eb;
+        }
+
+        /* Vertikale Brüche - Optimiert für geringen Abstand */
+        .fraction {
+            display: inline-flex;
+            flex-direction: column;
+            vertical-align: middle;
+            align-items: center;
+            margin: 0 0.2rem;
+            font-size: 1.4rem;
+            line-height: 1; /* Verringert den vertikalen Abstand */
+        }
+
+        .fraction .numerator {
+            border-bottom: 2px solid black;
+            padding: 0 2px;
+            margin-bottom: 0;
+        }
+
+        .fraction .denominator {
+            padding: 0 2px;
+            margin-top: 0;
+        }
+
+        /* Eingabebereich v4 */
+        .input-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-g {
+            width: 90px;
+            padding: 10px;
+            font-size: 1.6rem; /* Größer für Ganze */
+            font-weight: bold;
+            border: 2px solid #d1d5db;
+            border-radius: 0.5rem;
+            text-align: center;
+        }
+
+        .input-fraction {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+        }
+
+        .input-fraction input {
+            width: 50px;
+            padding: 8px;
+            font-size: 1.2rem; /* Kleiner für Zähler/Nenner */
+            border: 2px solid #d1d5db;
+            border-radius: 0.3rem;
+            text-align: center;
+        }
+
+        .fraction-line {
+            width: 100%;
+            height: 2px;
+            background-color: black;
+            margin: 2px 0;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button.btn-secondary {
+            background-color: #64748b;
+        }
+
+        /* Feedback */
+        #feedback {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            display: none;
+            font-weight: bold;
+        }
+
+        .feedback-correct { background-color: #dcfce7; color: var(--success); border: 1px solid var(--success); }
+        .feedback-warning { background-color: #fef9c3; color: var(--warning); border: 1px solid var(--warning); }
+        .feedback-wrong { background-color: #fee2e2; color: var(--danger); border: 1px solid var(--danger); }
+
+        /* Auswertung */
+        .evaluation {
+            text-align: center;
+            display: none;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div id="game-ui">
+        <div class="status-bar">
+            <div id="title">Rechentrainer: Brüche</div>
+            <div class="stats">Richtig: <span id="score-correct">0</span> | Falsch: <span id="score-wrong">0</span> | Serie: <span id="streak">0</span> 🔥</div>
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+        </div>
+
+        <div id="task-view" class="task-container">
+            <div id="task-display" class="task-text"></div>
+            <p>Ergebnis als gemischte Zahl:</p>
+            <div class="input-area">
+                <div class="input-group">
+                    <input type="number" id="ans-w" placeholder="G" step="1" class="input-g">
+                    <div class="input-fraction">
+                        <input type="number" id="ans-n" placeholder="Z" step="1">
+                        <div class="fraction-line"></div>
+                        <input type="number" id="ans-d" placeholder="N" step="1">
+                    </div>
+                </div>
+            </div>
+            <div class="button-group">
+                <button onclick="checkAnswer()">Überprüfen</button>
+                <button id="btn-new-task" class="btn-secondary" style="display: inline-block;" onclick="generateTask()">Neue Aufgabe</button>
+            </div>
+        </div>
+
+        <div id="feedback"></div>
+    </div>
+
+    <div id="evaluation-view" class="evaluation">
+        <h2 id="eval-title">Runde beendet!</h2>
+        <p id="eval-stats"></p>
+        <p id="eval-comment"></p>
+        <button onclick="startNewRound()">Neue 5er-Runde starten</button>
+    </div>
+</div>
+
+<script>
+    /**
+     * Hilfsfunktionen
+     */
+    function gcd(a, b) {
+        return b === 0 ? a : gcd(b, a % b);
+    }
+
+    /**
+     * Exakte Bruchrechnung Klasse
+     */
+    class Fraction {
+        constructor(num, den = 1) {
+            if (den === 0) throw new Error("Nenner darf nicht 0 sein");
+            let common = gcd(Math.abs(num), Math.abs(den));
+            let sign = den < 0 ? -1 : 1;
+            this.n = (num / common) * sign;
+            this.d = Math.abs(den / common);
+        }
+
+        add(other) { return new Fraction(this.n * other.d + other.n * this.d, this.d * other.d); }
+        sub(other) { return new Fraction(this.n * other.d - other.n * this.d, this.d * other.d); }
+        mul(other) { return new Fraction(this.n * other.n, this.d * other.d); }
+        div(other) { return new Fraction(this.n * other.d, this.d * other.n); }
+
+        isSimplified() { return gcd(Math.abs(this.n), this.d) === 1; }
+
+        toMixed() {
+            let w = Math.floor(this.n / this.d);
+            let rem = Math.abs(this.n % this.d);
+            return { w: w < 0 ? w - 1 : w, n: rem, d: this.d };
+        }
+
+        toString() {
+            if (this.d === 1) return this.n.toString();
+            let mixed = this.toMixed();
+            if (Math.abs(mixed.w) === 0 && mixed.n !== 0) return `${mixed.n}/${mixed.d}`;
+            if (mixed.n === 0) return `${mixed.w}`;
+            return `${mixed.w} ${mixed.n}/${mixed.d}`;
+        }
+    }
+
+    /**
+     * Game State
+    */
+    let currentTask = null;
+    let score = { correct: 0, wrong: 0, streak: 0 };
+    let roundCount = 0;
+    const maxRoundTasks = 5; // Ziel auf 5 Richtige/Aufgaben geändert
+    const denominators = [2, 3, 4, 6, 8, 9, 12, 18, 24, 36];
+
+    /**
+     * Task Generation Logic
+    */
+    function generateTask() {
+        let taskObj = null;
+        let attempts = 0;
+
+        while (attempts < 500) {
+            attempts++;
+            const types = ['A', 'B', 'C'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            const randDen = () => denominators[Math.floor(Math.random() * denominators.length)];
+            
+            const getValidFraction = (d) => {
+                let n;
+                do {
+                    n = Math.floor(Math.random() * (d - 1)) + 1;
+                } while (n % d === 0);
+                return new Fraction(n, d);
+            };
+
+            if (type === 'A') {
+                let f1 = getValidFraction(randDen());
+                let mult = Math.floor(Math.random() * 5) + 1;
+                let sub = Math.floor(Math.random() * 3) + 1;
+                let div = Math.floor(Math.random() * 5) + 1;
+                
+                let part1 = f1.mul(new Fraction(mult, 1));
+                let part2 = part1.sub(new Fraction(sub, 1));
+                
+                if (part2.n < 0) continue;
+                
+                let res = part2.div(new Fraction(div, 1));
+                
+                // Validation: Result > 0, Denom <= 36, Intermediate Denom <= 18
+                if (res.n > 0 && res.d <= 36 && f1.d <= 18) {
+                    taskObj = { 
+                        type, 
+                        expression: `( ${f1.n}/${f1.d} · ${mult} - ${sub} ) : ${div}`,
+                        result: res,
+                        steps: { bracket: part2.toString(), final: res.toString() }
+                    };
+                }
+
+            } else if (type === 'B') {
+                let f1 = getValidFraction(randDen());
+                let m1 = Math.floor(Math.random() * 5) + 1;
+                let f2 = getValidFraction(randDen());
+                let m2 = Math.floor(Math.random() * 5) + 1;
+                let f3 = getValidFraction(randDen());
+                let div = Math.floor(Math.random() * 5) + 1;
+
+                let p1 = f1.mul(new Fraction(m1, 1));
+                let p2 = f2.mul(new Fraction(m2, 1));
+                let p3 = f3;
+                
+                let sum = p1.add(p2).sub(p3);
+                if (sum.n < 0) continue;
+
+                let res = sum.div(new Fraction(div, 1));
+                
+                // Validation: Result > 0, Denom <= 36, Intermediate Denom <= 18
+                if (res.n > 0 && res.d <= 36 && f1.d <= 18 && f2.d <= 18) {
+                    taskObj = { 
+                        type, 
+                        expression: `( ${f1.n}/${f1.d} · ${m1} + ${f2.n}/${f2.d} · ${m2} - ${f3.n}/${f3.d} ) : ${div}`,
+                        result: res,
+                        steps: { bracket: sum.toString(), final: res.toString() }
+                    };
+                }
+
+            } else {
+                let w1 = Math.floor(Math.random() * 10) + 1; // Sicherstellen: w1 >= 1
+                let f1 = new Fraction(w1 * 4 + (Math.floor(Math.random() * 3) + 1), 4);
+                let w2 = Math.floor(Math.random() * 10) + 1; // Sicherstellen: w2 >= 1
+                let f2 = new Fraction(w2 * 3 + (Math.floor(Math.random() * 2) + 1), 3);
+                let f3 = getValidFraction(7);
+                let f4 = getValidFraction(5);
+
+                let part1 = f1.div(f2);
+                let part2 = f3.mul(f4);
+                let res = part1.sub(part2);
+                
+                if (res.n < 0) continue;
+
+                // Validation: Result > 0, Denom <= 36, Intermediate Denom <= 18
+                // Teil 1: f1/f2 -> Nenner LCM(f1.d, f2.d)
+                let den1 = (f1.d * f2.d) / gcd(f1.d, f2.d);
+                let den2 = f3.d * f4.d;
+                
+                if (res.n > 0 && res.d <= 36 && den1 <= 18 && den2 <= 18) {
+                    taskObj = { 
+                        type, 
+                        expression: `${w1} ${f1.n}/${f1.d} : ${w2} ${f2.n}/${f2.d} - ${f3.n}/${f3.d} · ${f4.n}/${f4.d}`,
+                        result: res,
+                        steps: { part1: part1.toString(), part2: part2.toString(), final: res.toString() }
+                    };
+                }
+            }
+        }
+        
+        if (!taskObj) {
+            // Fallback: falls keine gute Aufgabe gefunden wurde, versuche es noch einmal
+            return generateTask();
+        }
+
+        currentTask = taskObj;
+        renderTask();
+    }
+
+    function renderTask() {
+        const display = document.getElementById('task-display');
+        let html = currentTask.expression;
+        
+        // Ersetze "/" durch vertikale Brüche
+        html = html.replace(/(\d+)\/(\d+)/g, (match, n, d) => {
+            return `<div class="fraction"><div class="numerator">${n}</div><div class="denominator">${d}</div></div>`;
+        });
+
+        // Füge "=" am Ende hinzu
+        display.innerHTML = html + " =";
+        
+        document.getElementById('ans-w').value = "";
+        document.getElementById('ans-n').value = "";
+        document.getElementById('ans-d').value = "";
+        const fb = document.getElementById('feedback');
+        fb.style.display = 'none';
+        fb.className = '';
+    }
+
+    function checkAnswer() {
+        const userW = parseInt(document.getElementById('ans-w').value) || 0;
+        const userN = parseInt(document.getElementById('ans-n').value) || 0;
+        const userD = parseInt(document.getElementById('ans-d').value) || 1;
+
+        // Berechnung des rohen Wertes (für die Vereinfachungsprüfung)
+        let rawNum = userW * userD + userN;
+        let rawDen = userD;
+
+        // Erstellung des vereinfachten Wertes für den Vergleich
+        let userVal = new Fraction(rawNum, rawDen);
+        let targetVal = currentTask.result;
+
+        const fb = document.getElementById('feedback');
+        fb.style.display = 'block';
+
+        if (userVal.n === targetVal.n && userVal.d === targetVal.d) {
+            let isRawSimplified = (gcd(Math.abs(rawNum), rawDen) === 1);
+
+            if (!isRawSimplified) {
+                fb.innerText = "Wert stimmt, aber der Bruch muss gekürzt werden!";
+                fb.className = "feedback-warning";
+            } else {
+                fb.innerText = "Völlig richtig! Super Arbeit!";
+                fb.className = "feedback-correct";
+                score.correct++;
+                score.streak++;
+                updateStats();
+            }
+        } else {
+            score.wrong++;
+            score.streak = 0;
+            let hint = "";
+            if (currentTask.type === 'A' || currentTask.type === 'B') {
+                hint = `Zwischenergebnis in Klammer: ${currentTask.steps.bracket}`;
+            } else {
+                hint = `Teil 1: ${currentTask.steps.part1} | Teil 2: ${currentTask.steps.part2}`;
+            }
+            fb.innerText = `Leider falsch. Ergebnis: ${targetVal.toString()}. Hinweis: ${hint}`;
+            fb.className = "feedback-wrong";
+            updateStats();
+        }
+
+        roundCount++;
+        if (roundCount >= maxRoundTasks) {
+            setTimeout(showEvaluation, 1500);
+        }
+    }
+
+    function updateStats() {
+        document.getElementById('score-correct').innerText = score.correct;
+        document.getElementById('score-wrong').innerText = score.wrong;
+        document.getElementById('streak').innerText = score.streak;
+        // Fortschrittsbalken basiert auf Richtigen bis zum Ziel von 5
+        let progress = (score.correct / maxRoundTasks) * 100;
+        document.getElementById('progress-bar').style.width = `${Math.min(progress, 100)}%`;
+    }
+
+    function showEvaluation() {
+        document.getElementById('game-ui').classList.add('hidden');
+        document.getElementById('evaluation-view').style.display = 'block';
+        
+        const percent = Math.round((score.correct / maxRoundTasks) * 100);
+        document.getElementById('eval-stats').innerText = `Erreichte Punkte: ${score.correct} von ${maxRoundTasks} (${percent}%)`;
+        
+        let comment = "";
+        if (percent >= 80) comment = "Hervorragend! Du beherrscht die Brüche wirklich gut.";
+        else if (percent >= 50) comment = "Gut gemacht! Mit ein bisschen Übung noch besser.";
+        else comment = "Kein Problem, Übung macht den Meister. Versuch es nochmal!";
+        
+        document.getElementById('eval-comment').innerText = comment;
+    }
+
+    function startNewRound() {
+        roundCount = 0;
+        score = { correct: 0, wrong: 0, streak: 0 };
+        document.getElementById('game-ui').classList.remove('hidden');
+        document.getElementById('evaluation-view').style.display = 'none';
+        updateStats();
+        generateTask();
+    }
+
+    generateTask();
+</script>
+</body>
+</html>
