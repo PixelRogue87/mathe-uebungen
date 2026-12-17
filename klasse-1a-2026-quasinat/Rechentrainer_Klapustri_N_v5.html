@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Rechentrainer - Natürliche Zahlen Klapustri</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #16a34a;
+            --warning-color: #ca8a04;
+            --error-color: #dc2626;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 10px;
+        }
+
+        .stats {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 12px;
+            background-color: #e5e7eb;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .task-display {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-align: center;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 12px;
+            border: 2px dashed #d1d5db;
+        }
+
+        .calculation-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        input {
+            width: 120px;
+            padding: 10px;
+            font-size: 1.5rem;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .feedback {
+            height: 40px;
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 1.4rem;
+            text-align: center;
+        }
+
+        .feedback.correct { color: var(--success-color); }
+        .feedback.incorrect { color: var(--error-color); }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.secondary {
+            background-color: #6b7280;
+        }
+
+        .result-summary {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .streak-badge {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="bg-color">
+
+<div class="container">
+    <div class="card">
+        <div class="header">
+            <div>Rechentrainer</div>
+            <div class="stats">
+                Richtig: <span id="correct-count">0</span> | 
+                Falsch: <span id="wrong-count">0</span> | 
+                <span class="streak-badge" id="streak-display">Serie: 0</span>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+
+        <div id="trainer-content">
+            <div id="content-wrapper">
+                <div id="task-display" class="task-display">Lade Aufgabe...</div>
+                <div id="calculation-area" class="calculation-area"></div>
+                <div id="feedback-message" class="feedback hidden"></div>
+                <div class="button-group" id="button-group">
+                    <button onclick="generateTask()">Neue Aufgabe</button>
+                    <button id="check-btn" class="secondary" onclick="checkFinalSolution()">Lösung prüfen</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="summary-content" class="hidden">
+            <div class="result-summary">
+                <h2 id="summary-title">Auswertung</h2>
+                <p id="summary-text"></p>
+                <button onclick="startNewRound()">Neue 10er-Runde starten</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let correct = 0;
+    let wrong = 0;
+    let streak = 0;
+    let roundCount = 0;
+    let currentTask = null;
+
+    const taskTemplates = [
+        { name: "A+B*C-D", calc: (a,b,c,d) => {
+            const r0 = b * c;
+            const r1 = a + r0;
+            const r2 = r1 - d;
+            return { r0, r1, r2, formula: `${a} + ${b} * ${c} - ${d}` };
+        }},
+        { name: "(A+B)*(C-D)", calc: (a,b,c,d) => {
+            const r0 = a + b;
+            const r1 = c - d;
+            const r2 = r0 * r1;
+            return { r0, r1, r2, formula: `(${a} + ${b}) * (${c} - ${d})` };
+        }},
+        { name: "(A+B)*C-D", calc: (a,b,c,d) => {
+            const r0 = a + b;
+            const r1 = r0 * c;
+            const r2 = r1 - d;
+            return { r0, r1, r2, formula: `(${a} + ${b}) * ${c} - ${d}` };
+        }},
+        { name: "A+B*(C-D)", calc: (a,b,c,d) => {
+            const r0 = c - d;
+            const r1 = b * r0;
+            const r2 = a + r1;
+            return { r0, r1, r2, formula: `${a} + ${b} * (${c} - ${d})` };
+        }},
+        { name: "A+(B*C)-D", calc: (a,b,c,d) => {
+            const r0 = b * c;
+            const r1 = a + r0;
+            const r2 = r1 - d;
+            return { r0, r1, r2, formula: `${a} + (${b} * ${c}) - ${d}` };
+        }},
+        { name: "A+B:C-D", calc: (a,b,c,d) => {
+            const r0 = b / c;
+            const r1 = a + r0;
+            const r2 = r1 - d;
+            return { r0, r1, r2, formula: `${a} + ${b} : ${c} - ${d}` };
+        }},
+        { name: "(A+B):(C-D)", calc: (a,b,c,d) => {
+            const r0 = a + b;
+            const r1 = c - d;
+            const r2 = r0 / r1;
+            return { r0, r1, r2, formula: `(${a} + ${b}) : (${c} - ${d})` };
+        }},
+        { name: "(A+B):C-D", calc: (a,b,c,d) => {
+            const r0 = a + b;
+            const r1 = r0 / c;
+            const r2 = r1 - d;
+            return { r0, r1, r2, formula: `(${a} + ${b}) : ${c} - ${d}` };
+        }},
+        { name: "A+B:(C-D)", calc: (a,b,c,d) => {
+            const r0 = c - d;
+            const r1 = b / r0;
+            const r2 = a + r1;
+            return { r0, r1, r2, formula: `${a} + ${b} : (${c} - ${d})` };
+        }},
+        { name: "A+(B:C)-D", calc: (a,b,c,d) => {
+            const r0 = b / c;
+            const r1 = a + r0;
+            const r2 = r1 - d;
+            return { r0, r1, r2, formula: `${a} + (${b} : ${c}) - ${d}` };
+        }},
+        { name: "A*B+C*D", calc: (a,b,c,d) => {
+            const r0 = a * b;
+            const r1 = c * d;
+            const r2 = r0 + r1;
+            return { r0, r1, r2, formula: `${a} * ${b} + ${c} * ${d}` };
+        }},
+        { name: "A*(B+C)*D", calc: (a,b,c,d) => {
+            const r0 = b + c;
+            const r1 = a * r0;
+            const r2 = r1 * d;
+            return { r0, r1, r2, formula: `${a} * (${b} + ${c}) * ${d}` };
+        }}
+    ];
+
+    function generateTask() {
+        let valid = false;
+        let task = null;
+
+        while (!valid) {
+            const template = taskTemplates[Math.floor(Math.random() * taskTemplates.length)];
+            let a, b, c, d;
+            
+            a = Math.floor(Math.random() * 50) + 1;
+            b = Math.floor(Math.random() * 50) + 1;
+            c = Math.floor(Math.random() * 50) + 1;
+            d = Math.floor(Math.random() * 50) + 1;
+
+            try {
+                const res = template.calc(a, b, c, d);
+                const results = [res.r0, res.r1, res.r2];
+                const isNatural = results.every(r => Number.isInteger(r) && r > 0);
+                const isSmall = results.every(r => r <= 100);
+
+                if (isNatural && isSmall) {
+                    task = {
+                        template: template,
+                        vars: { a, b, c, d },
+                        results: results,
+                        formula: template.calc(a, b, c, d).formula
+                    };
+                    valid = true;
+                }
+            } catch (e) {}
+        }
+
+        currentTask = task;
+        roundCount++;
+        renderTask();
+    }
+
+    function renderTask() {
+        const display = document.getElementById('task-display');
+        const area = document.getElementById('calculation-area');
+        const controls = document.getElementById('button-group');
+        const feedback = document.getElementById('feedback-message');
+
+        // Reset visibility
+        feedback.classList.add('hidden');
+        display.classList.remove('hidden');
+        area.classList.remove('hidden');
+
+        display.innerText = currentTask.formula + " = ";
+        area.innerHTML = `
+            <div class="step">1. Zwischenergebnis: <input type="number" data-step="0" class="step-input"></div>
+            <div class="step">2. Zwischenergebnis: <input type="number" data-step="1" class="step-input"></div>
+            <div class="step">3. Lösung: <input type="number" data-step="2" class="step-input" style="border-color: var(--primary-color); font-weight: bold;"></div>
+        `;
+
+        controls.innerHTML = `
+            <button onclick="generateTask()">Neue Aufgabe</button>
+            <button id="check-btn" class="secondary" onclick="checkFinalSolution()">Lösung prüfen</button>
+        `;
+        
+        const inputs = document.querySelectorAll('.step-input');
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (index < 2) {
+                    checkStep(e.target, index);
+                }
+            });
+        });
+    }
+
+    function checkStep(input, index) {
+        const val = parseInt(input.value);
+        const expected = currentTask.results[index];
+
+        if (val === expected) {
+            input.style.borderColor = "var(--success-color)";
+        } else {
+            input.style.borderColor = "var(--error-color)";
+        }
+    }
+
+    function checkFinalSolution() {
+        const solutionInput = document.querySelector('input[data-step="2"]');
+        const val = parseInt(solutionInput.value);
+        const expected = currentTask.results[2];
+
+        if (val === expected) {
+            solutionInput.style.borderColor = "var(--success-color)";
+            handleFinalCorrect();
+        } else {
+            solutionInput.style.borderColor = "var(--error-color)";
+            handleFinalWrong();
+        }
+    }
+
+    function handleFinalCorrect() {
+        correct++;
+        streak++;
+        if (streak > 5) streak = 5;
+        updateStats();
+        
+        const display = document.getElementById('task-display');
+        const area = document.getElementById('calculation-area');
+        const feedback = document.getElementById('feedback-message');
+        const controls = document.getElementById('button-group');
+
+        display.classList.add('hidden');
+        area.classList.add('hidden');
+        feedback.classList.remove('hidden');
+        feedback.innerText = "Gut gemacht! 🔥";
+        feedback.className = "feedback correct";
+        
+        controls.innerHTML = `
+            <button onclick="nextTask()">Weiter</button>
+        `;
+    }
+
+    function handleFinalWrong() {
+        wrong++;
+        streak = 0;
+        updateStats();
+        
+        const area = document.getElementById('calculation-area');
+        const feedback = document.getElementById('feedback-message');
+        
+        feedback.classList.remove('hidden');
+        feedback.innerText = "Leider nicht ganz richtig. Probier es nochmal!";
+        feedback.className = "feedback incorrect";
+    }
+
+    function nextTask() {
+        if (roundCount >= 10) {
+            showSummary();
+        } else {
+            generateTask();
+        }
+    }
+
+    function updateStats() {
+        document.getElementById('correct-count').innerText = correct;
+        document.getElementById('wrong-count').innerText = wrong;
+        document.getElementById('streak-display').innerText = `Serie: ${streak}${streak >= 3 ? ' 🔥' : ''}`;
+        
+        const progress = (roundCount / 10) * 100;
+        document.getElementById('progress-bar').style.width = `${progress}%`;
+    }
+
+    function showSummary() {
+        document.getElementById('trainer-content').classList.add('hidden');
+        document.getElementById('summary-content').classList.remove('hidden');
+        
+        const percent = (correct / 10) * 100;
+        let msg = "";
+        if (percent >= 80) msg = "Hervorragend! Du bist ein Mathe-Profi!";
+        else if (percent >= 50) msg = "Gut gemacht! Übe noch ein bisschen weiter.";
+        else msg = "Kein Problem, Übung macht den Meister! Versuche es nochmal.";
+
+        document.getElementById('summary-text').innerText = `Du hast ${correct} von 10 Aufgaben richtig gelöst (${percent}%). ${msg}`;
+    }
+
+    function startNewRound() {
+        correct = 0;
+        wrong = 0;
+        streak = 0;
+        roundCount = 0;
+        updateStats();
+        document.getElementById('trainer-content').classList.remove('hidden');
+        document.getElementById('summary-content').classList.add('hidden');
+        generateTask();
+    }
+
+    // Initialize
+    generateTask();
+</script>
+
+</body>
+</html>
